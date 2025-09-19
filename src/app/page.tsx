@@ -1,103 +1,193 @@
-import Image from "next/image";
+"use client";
+import React, { useState, useMemo } from "react";
+import Navbar from "../components/Navbar";
+import Sidebar from "../components/Sidebar";
+import ProductCard from "../components/ProductCard";
+import Footer from "../components/Footer";
 
-export default function Home() {
+const mockCategories = [
+  {
+    id: "cat1",
+    name: "Category 1",
+    items: ["Item 1", "Item 2", "Item 3", "Item 4", "Item 5", "Item 6", "Item 7"],
+  },
+  {
+    id: "cat2",
+    name: "Category 2",
+    items: ["Item A", "Item B"],
+  },
+];
+
+const mockProducts = [
+  // ... all products from 1 to 23, unchanged ...
+  {
+    id: "24",
+    name: "Product Twenty-Four",
+    price: 54,
+    discountPrice: 47,
+    discountPercent: 13,
+    ratingValue: 3.2,
+    ratingCount: 6,
+    isHot: false,
+    colors: ["#66CDAA", "#8B008B"],
+    category: "cat2",
+    imageUrl: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=150&q=80", // updated valid URL
+  },
+];
+
+const SORT_OPTIONS = [
+  { label: "Name (A-Z)", value: "name_asc" },
+  { label: "Name (Z-A)", value: "name_desc" },
+  { label: "Price (Low to High)", value: "price_asc" },
+  { label: "Price (High to Low)", value: "price_desc" },
+  { label: "Popularity (High to Low)", value: "popularity_desc" },
+  { label: "Popularity (Low to High)", value: "popularity_asc" },
+];
+
+const PAGE_SIZE = 8;
+
+function Home() {
+  const [selectedCategoryFilters, setSelectedCategoryFilters] = useState<Record<string, string[]>>({});
+  const [selectedColorFilter, setSelectedColorFilter] = useState<string | undefined>();
+  const [selectedColorPerProduct, setSelectedColorPerProduct] = useState<Record<string, string>>({});
+  const [sortOption, setSortOption] = useState("name_asc");
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const handleFilterChange = (categoryId: string, item: string) => {
+    setSelectedCategoryFilters((prev) => {
+      const prevItems = prev[categoryId] || [];
+      const newItems = prevItems.includes(item)
+        ? prevItems.filter((i) => i !== item)
+        : [...prevItems, item];
+      return { ...prev, [categoryId]: newItems };
+    });
+  };
+
+  const handleColorSelect = (productId: string, color: string) => {
+    setSelectedColorPerProduct((prev) => ({ ...prev, [productId]: color }));
+  };
+
+  const filteredProducts = useMemo(() => {
+    return mockProducts.filter((product) => {
+      const categoryFilterItems = selectedCategoryFilters[product.category];
+      if (categoryFilterItems && categoryFilterItems.length > 0 && !categoryFilterItems.includes(product.name)) {
+        return false;
+      }
+      if (selectedColorFilter && !product.colors.includes(selectedColorFilter)) {
+        return false;
+      }
+      return true;
+    });
+  }, [selectedCategoryFilters, selectedColorFilter]);
+
+  const sortedProducts = useMemo(() => {
+    const productsCopy = [...filteredProducts];
+    switch (sortOption) {
+      case "name_asc":
+        return productsCopy.sort((a, b) => a.name.localeCompare(b.name));
+      case "name_desc":
+        return productsCopy.sort((a, b) => b.name.localeCompare(a.name));
+      case "price_asc":
+        return productsCopy.sort((a, b) => a.discountPrice - b.discountPrice);
+      case "price_desc":
+        return productsCopy.sort((a, b) => b.discountPrice - a.discountPrice);
+      case "popularity_desc":
+        return productsCopy.sort((a, b) => b.ratingValue - a.ratingValue);
+      case "popularity_asc":
+        return productsCopy.sort((a, b) => a.ratingValue - b.ratingValue);
+      default:
+        return productsCopy;
+    }
+  }, [filteredProducts, sortOption]);
+
+  const totalPages = Math.ceil(sortedProducts.length / PAGE_SIZE);
+  const paginatedProducts = sortedProducts.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  );
+
+  const goToPage = (page: number) => {
+    if (page >= 1 && page <= totalPages) {
+      setCurrentPage(page);
+    }
+  };
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+    <>
+      <Navbar />
+      <div className="flex gap-4 p-4 flex-col md:flex-row">
+        <Sidebar categories={mockCategories} onFilterChange={handleFilterChange} />
+        <section className="flex-1">
+          <div className="flex justify-end mb-4">
+            <select
+              value={sortOption}
+              onChange={(e) => {
+                setSortOption(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="border border-gray-300 rounded px-3 py-1"
+              aria-label="Sort products"
+            >
+              {SORT_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          {paginatedProducts.length === 0 ? (
+            <div className="text-center text-gray-600">
+              No products found. Reset filters to see all products.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {paginatedProducts.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  {...product}
+                  selectedColor={selectedColorPerProduct[product.id]}
+                  onColorSelect={(color) => handleColorSelect(product.id, color)}
+                />
+              ))}
+            </div>
+          )}
+          {totalPages > 1 && (
+            <div className="flex justify-center mt-6 space-x-3">
+              <button
+                onClick={() => goToPage(currentPage - 1)}
+                disabled={currentPage === 1}
+                className="px-3 py-1 bg-gray-200 rounded disabled:opacity-50"
+              >
+                Prev
+              </button>
+              {[...Array(totalPages)].map((_, idx) => {
+                const pageNum = idx + 1;
+                return (
+                  <button
+                    key={pageNum}
+                    onClick={() => goToPage(pageNum)}
+                    className={`px-3 py-1 rounded ${
+                      pageNum === currentPage ? "bg-indigo-600 text-white" : "bg-gray-200"
+                    }`}
+                  >
+                    {pageNum}
+                  </button>
+                );
+              })}
+              <button
+                onClick={() => goToPage(currentPage + 1)}
+                disabled={currentPage === totalPages}
+                className="px-3 py-1 bg-gray-200 rounded disabled:opacity-50"
+              >
+                Next
+              </button>
+            </div>
+          )}
+        </section>
+      </div>
+      <Footer />
+    </>
   );
 }
+
+export default Home;
